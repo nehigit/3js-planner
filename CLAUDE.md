@@ -8,13 +8,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev    # Start dev server (opens browser automatically, exposed on LAN)
 npm run build  # Build to dist/
 npm run lint   # ESLint, including the Rules of React (eslint-plugin-react-hooks recommended-latest)
+npm run thumbnails        # Render the catalog previews into public/thumbnails/ (headless Chromium)
+npm run check:thumbnails  # Fail if a catalog item lacks its previews or a preview is left over (runs in CI)
 ```
 
 No test runner is configured. Run `npm run lint` after changing code. It must pass with no problems.
 
 ## Deployment
 
-Every push to `main` triggers `.github/workflows/node.js.yml`, which runs `npm run lint`, builds the app and deploys `dist/` to GitHub Pages. A lint error fails the run, so nothing gets deployed. That's why `vite.config.js` sets `base: "/3js-planner/"`. Any asset paths must work under that sub-path.
+Every push to `main` triggers `.github/workflows/node.js.yml`, which runs `npm run lint` and `npm run check:thumbnails`, builds the app and deploys `dist/` to GitHub Pages. A lint error or a missing thumbnail fails the run, so nothing gets deployed. That's why `vite.config.js` sets `base: "/3js-planner/"`. Any asset paths must work under that sub-path.
 
 ## Coding preferences
 
@@ -26,9 +28,11 @@ Every push to `main` triggers `.github/workflows/node.js.yml`, which runs `npm r
 
 ## Architecture
 
-This is a React Three Fiber (R3F) room planner app. `src/main.jsx` renders a `.layout` (see `index.css`) holding a `<main class="scene">` that the `<Canvas>` fills and DOM panels that float over it. `src/ui/Catalog.jsx` is the furniture catalog, a panel at the top left styled after the Leva GUI (its theme tokens are CSS variables in `Catalog.css`; keep new DOM UI in that style). Drei's `<Html>` is only for labels anchored in the scene. `App.jsx` composes the scene and owns the `room` state: `{ min: [x,y,z], max: [x,y,z] }`, the room's **interior**. Lighting lives in `src/scene/Lights.jsx`.
+This is a React Three Fiber (R3F) room planner app. `src/main.jsx` renders a `.layout` (see `index.css`) holding a `<main class="scene">` that the `<Canvas>` fills and DOM panels that float over it. `src/ui/Catalog.jsx` is the furniture catalog, a panel at the top left styled after the Leva GUI, with a tile per item showing its thumbnail (see Thumbnails below) (its theme tokens are CSS variables in `Catalog.css`; keep new DOM UI in that style). Drei's `<Html>` is only for labels anchored in the scene. `App.jsx` composes the scene and owns the `room` state: `{ min: [x,y,z], max: [x,y,z] }`, the room's **interior**. Lighting lives in `src/scene/Lights.jsx`.
 
 **Furniture** (`src/furniture/`): `catalog.js` is a static list of `{ id, category, size: [w,h,d] in metres }`, one entry per KayKit Furniture Bits model. The `id` is the model's file name in `public/models/furniture/`, which `FurnitureModel.jsx` loads with `useGLTF`, scales by `KAYKIT_SCALE` (2/3, since KayKit models are about 1.5 units to a metre) and centres on X/Z. `size` is the model's bounds at that scale. It holds no text: names come from the translations as `furniture.<id>` and `category.<category>`. Placed furniture will reference entries by `id` only and be persisted in `localStorage`; there is no backend and none is planned.
+
+**Thumbnails**: catalog tiles show pre-rendered images, not live 3D (one WebGL context per tile would hit the browser's limit; Drei `<View>` would draw under the opaque catalog panel). `src/furniture/thumbnails.js` holds the frame count/size and file names. Per item, `public/thumbnails/` has `<id>.webp` (the still) and `<id>_turntable.webp` (`TURNTABLE_FRAMES` frames side by side, turning around Y; frame 0 is the still). `ItemPreview` in `Catalog.jsx` shows the still and, on hover, loads the strip and steps through it with a CSS `steps()` animation. The images are generated locally and committed, not built in CI: after adding or changing a model, run `npm run thumbnails` and commit `public/thumbnails/`. `scripts/thumbnails.js` starts the Vite dev server and opens `scripts/thumbnails/` (a dev-only page, not in the build) in headless Chromium via `puppeteer-core` (`/usr/bin/chromium`, or set `CHROME_PATH`). The page renders each item with the app's `FurnitureModel` and `Lights` (`background={false} showHelper={false}`), with a camera fitted to its bounding sphere. The script writes the files only after closing the server, because `vite-plugin-restart` restarts it on changes to `public/`.
 
 **Translations** (`src/i18n/`): the UI is in English and Polish via i18next (`react-i18next`). `en.json` is the reference with every key; `pl.json` mirrors it (a missing key falls back to English and warns in dev). Never hard-code user-facing text: use `const { t } = useTranslation()` and add the key to both files. Composed sentences are one key with `{{placeholders}}`, not concatenated pieces, because word order differs between the languages. Dimensions always use a dot as the decimal separator in both languages (`formatMetres`). The language is detected from `localStorage` (`language`) then the browser, and switched with the PL/EN button in the catalog title bar; `index.js` also keeps `<html lang>` in sync.
 

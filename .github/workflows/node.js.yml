@@ -34,6 +34,7 @@ jobs:
       run: |
         npm ci
         npm run lint
+        npm run check:thumbnails
         npm run build
         touch dist/.nojekyll
 

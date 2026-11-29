@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CATALOG, groupByCategory } from '../furniture/catalog'
+import { TURNTABLE_FRAMES, thumbnailUrl, turntableUrl } from '../furniture/thumbnails'
 import { LANGUAGES } from '../i18n'
 import './Catalog.css'
 
@@ -176,10 +177,40 @@ function CatalogTile({ item }) {
     )
 }
 
-// Placeholder: it will become a view into a shared preview Canvas (Drei <View>)
-// showing the item's model and rotating it while `hovered`.
-function ItemPreview({ hovered }) {
-    return <span className={`catalog-preview${hovered ? ' is-hovered' : ''}`} />
+// Pre-rendered images (see src/furniture/thumbnails.js): the still, and while `hovered` the
+// turntable strip stepped through in CSS. The strip only downloads on the first hover, then stays
+// mounted (hidden) so the next hover starts at once. Its frame 0 is the still, so the swap doesn't show.
+// The images are decorative: the tile's aria-label names the item.
+function ItemPreview({ item, hovered }) {
+    const [turntableLoaded, setTurntableLoaded] = useState(false)
+    const turning = hovered && turntableLoaded
+
+    return (
+        <span
+            className={`catalog-preview${hovered ? ' is-hovered' : ''}`}
+            style={{ '--frames': TURNTABLE_FRAMES }}
+        >
+            <img
+                className="catalog-thumbnail"
+                src={thumbnailUrl(item.id)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                hidden={turning}
+            />
+            {(hovered || turntableLoaded) && (
+                <img
+                    className="catalog-turntable"
+                    src={turntableUrl(item.id)}
+                    alt=""
+                    draggable={false}
+                    hidden={!turning}
+                    onLoad={() => setTurntableLoaded(true)}
+                />
+            )}
+        </span>
+    )
 }
 
 function Dimension({ label, value }) {

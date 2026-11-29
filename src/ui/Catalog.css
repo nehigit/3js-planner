@@ -286,17 +286,51 @@
     box-shadow: 0 0 0 1px var(--accent2);
 }
 
-/* fills the tile; later a model view, for now a colour swatch */
+/* fills the tile with the item's pre-rendered image; --frames is set inline */
 .catalog-preview {
     position: absolute;
     inset: 0;
     display: block;
+    overflow: hidden;
     background: var(--elevation3);
     transition: transform 150ms ease;
 }
 
 .catalog-preview.is-hovered {
     transform: scale(1.05);
+}
+
+/* no `display` on these: they're shown and hidden with the `hidden` attribute */
+.catalog-thumbnail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* all frames side by side, each one tile wide; steps() shows one frame at a time.
+   It restarts from frame 0 whenever it's shown again */
+.catalog-turntable {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--frames) * 100%);
+    max-width: none;
+    height: 100%;
+    animation: catalog-turntable 1.6s steps(var(--frames)) infinite;
+}
+
+@keyframes catalog-turntable {
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+/* frame 0 is the still, so without motion the tile simply doesn't turn */
+@media (prefers-reduced-motion: reduce) {
+    .catalog-turntable {
+        animation: none;
+    }
 }
 
 /* name and size, shown only while hovered or focused */

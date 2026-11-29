@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Renders the catalog thumbnails; driven by scripts/thumbnails.js. Dev server only, `vite build` doesn't include it. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>3js planner thumbnails</title>
+    <!-- no favicon request, whose 404 would fail the run -->
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.jsx"></script>
+  </body>
+</html>

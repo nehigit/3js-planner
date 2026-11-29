@@ -30,9 +30,9 @@ export default [
       ],
     },
   },
-  // config files run in Node, not the browser
+  // config files and scripts run in Node, not the browser
   {
-    files: ['*.config.js'],
+    files: ['*.config.js', 'scripts/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ]
