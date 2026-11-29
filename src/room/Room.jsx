@@ -6,7 +6,7 @@ import wallColor from '../assets/textures/wall/red_brick_diff_2k.jpg'
 import wallNormal from '../assets/textures/wall/red_brick_nor_gl_2k.jpg'
 import wallRoughness from '../assets/textures/wall/red_brick_rough_2k.jpg'
 
-const WALL_THICKNESS = 0.1
+export const WALL_THICKNESS = 0.1
 
 // metres of wall covered by one copy of the wall texture
 const WALL_TEXTURE_SIZE = 1.2

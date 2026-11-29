@@ -291,6 +291,7 @@
     position: absolute;
     inset: 0;
     display: block;
+    background: var(--elevation3);
     transition: transform 150ms ease;
 }
 

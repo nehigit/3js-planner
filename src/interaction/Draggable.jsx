@@ -19,6 +19,7 @@ export default function Draggable({
     plane = 'xz',
     defaultPosition = [0, 0, 0],
     bounds, // soft limit, the object fades while outside and snaps fully in or out on drop
+    boundsMargin = 0, // thickness of the bounds' edges (walls): an object snapped outside clears it too
     hardBounds, // hard clamp of the object's center
     outOfBoundsOpacity = 0.4,
     enabled = true,
@@ -33,6 +34,7 @@ export default function Draggable({
 
     const { beginDrag, updateFade, settle } = useSoftBounds(ref, {
         bounds,
+        margin: boundsMargin,
         axes,
         fadedOpacity: outOfBoundsOpacity,
         onSnap: onDrag,

@@ -13,7 +13,7 @@ const halfSizeOf = (object) => {
 }
 
 
-export default function useSoftBounds(objectRef, { bounds, axes, fadedOpacity, onSnap }) {
+export default function useSoftBounds(objectRef, { bounds, margin = 0, axes, fadedOpacity, onSnap }) {
     // whether the object's center was outside `bounds` at the last check (null before the first one);
     // decides what a resize does with the object, not how it looks
     const wasOutside = useRef(null)
@@ -29,7 +29,7 @@ export default function useSoftBounds(objectRef, { bounds, axes, fadedOpacity, o
         const position = positionOf(object)
         wasOutside.current = !!bounds && isOutside(position, bounds, axes)
 
-        const invalid = !!bounds && isStraddling(position, currentHalfSize(), bounds, axes)
+        const invalid = !!bounds && isStraddling(position, currentHalfSize(), bounds, axes, margin)
         if (invalid === faded.current) return
         faded.current = invalid
         setGroupOpacity(object, invalid ? fadedOpacity : 1)
@@ -51,7 +51,7 @@ export default function useSoftBounds(objectRef, { bounds, axes, fadedOpacity, o
     }
 
     const settle = () => {
-        if (bounds) reposition((position, halfSize) => snapToBounds(position, halfSize, bounds, axes))
+        if (bounds) reposition((position, halfSize) => snapToBounds(position, halfSize, bounds, axes, margin))
         updateFade()
         dragHalfSize.current = null
     }

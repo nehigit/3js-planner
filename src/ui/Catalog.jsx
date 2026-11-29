@@ -176,15 +176,10 @@ function CatalogTile({ item }) {
     )
 }
 
-// Placeholder until the furniture has models. It will become a view into a
-// shared preview Canvas (Drei <View>) that rotates the model while `hovered`.
-function ItemPreview({ item, hovered }) {
-    return (
-        <span
-            className={`catalog-preview${hovered ? ' is-hovered' : ''}`}
-            style={{ background: item.color }}
-        />
-    )
+// Placeholder: it will become a view into a shared preview Canvas (Drei <View>)
+// showing the item's model and rotating it while `hovered`.
+function ItemPreview({ hovered }) {
+    return <span className={`catalog-preview${hovered ? ' is-hovered' : ''}`} />
 }
 
 function Dimension({ label, value }) {

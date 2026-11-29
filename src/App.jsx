@@ -2,8 +2,10 @@ import { Suspense, useState } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import Lights from './scene/Lights'
 import ResizableRoom from './room/ResizableRoom'
+import { WALL_THICKNESS } from './room/Room'
 import Draggable from './interaction/Draggable'
 import Selectable from './interaction/Selectable'
+import FurnitureModel from './furniture/FurnitureModel'
 
 // interior of the room; walls are built outside it
 const INITIAL_ROOM = {
@@ -35,17 +37,17 @@ export default function App() {
                 <ResizableRoom room={room} onChange={setRoom} onClick={deselect} />
             </Suspense>
 
-            <Draggable bounds={room} defaultPosition={[2.5, 1, 2.5]}>
-                <Selectable
-                    selected={selectedId === 'sphere'}
-                    onSelect={(selected) => setSelectedId(selected ? 'sphere' : null)}
-                >
-                    <mesh>
-                        <sphereGeometry />
-                        <meshStandardMaterial color="orange" />
-                    </mesh>
-                </Selectable>
-            </Draggable>
+            {/* mounted once the model has loaded, so the Draggable's first bounds check measures it */}
+            <Suspense fallback={null}>
+                <Draggable bounds={room} boundsMargin={WALL_THICKNESS} defaultPosition={[2.5, 0, 2.5]}>
+                    <Selectable
+                        selected={selectedId === 'couch'}
+                        onSelect={(selected) => setSelectedId(selected ? 'couch' : null)}
+                    >
+                        <FurnitureModel model="couch_pillows" />
+                    </Selectable>
+                </Draggable>
+            </Suspense>
         </group>
     </>
 }
