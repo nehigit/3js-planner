@@ -1,6 +1,8 @@
-/* Leva's default theme tokens */
+/* Leva's default theme tokens, for every panel of the UI */
 .catalog,
-.catalog-tab {
+.catalog-tab,
+.drag-ghost,
+.item-dialog {
     --elevation1: #292d39;
     --elevation2: #181c20;
     --elevation3: #373c4b;
@@ -207,6 +209,16 @@
     appearance: none;
 }
 
+/* how to use the tiles */
+.catalog-hint {
+    flex: none;
+    margin: 0;
+    padding: var(--space-xs) var(--space-md) var(--space-sm);
+    color: var(--highlight1);
+    font-size: 10px;
+    line-height: 1.3;
+}
+
 /* ---- folders ---- */
 
 .catalog-panel {
@@ -276,7 +288,14 @@
     font: inherit;
     cursor: grab;
     box-shadow: 0 0 0 1px transparent;
-    transition: box-shadow 100ms ease;
+    /* a vertical swipe scrolls the catalog; any other move on a touch screen drags the item */
+    touch-action: pan-y;
+    transition: box-shadow 100ms ease, opacity 150ms ease;
+}
+
+/* the tile whose item is being dragged into the room */
+.catalog-tile.is-dragging {
+    opacity: 0.4;
 }
 
 /* Leva highlights the active control with an accent ring */
@@ -377,4 +396,54 @@
 
 .catalog-dimension-label {
     color: var(--highlight1);
+}
+
+/* ---- dragging an item into the room ---- */
+
+/* a grabbing cursor everywhere while dragging, overriding the scene's hover cursors (set inline on <body>) */
+html.is-placing,
+html.is-placing * {
+    cursor: grabbing !important;
+}
+
+/* over the scene but not the room, where the item can't be dropped */
+html.is-placing.is-placing-outside,
+html.is-placing.is-placing-outside * {
+    cursor: not-allowed !important;
+}
+
+/* follows the pointer (`translate` is set from DragGhost); never catches it, so the page
+   below can be hit-tested */
+.drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* the card is centred on the pointer */
+.drag-ghost-card {
+    display: block;
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-sm);
+    background: var(--elevation3);
+    box-shadow: 0 0 0 1px var(--accent2), 0 6px 16px #00000088;
+    transform: translate(-50%, -50%) rotate(-3deg);
+    transition: transform 150ms ease, opacity 150ms ease;
+    /* a little pop; fully opaque from the first frame, so it never lags behind a fast pointer */
+    animation: drag-ghost-in 100ms ease-out;
+}
+
+/* in the room the scene shows the item itself */
+.drag-ghost.is-hidden .drag-ghost-card {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+}
+
+@keyframes drag-ghost-in {
+    from {
+        transform: translate(-50%, -50%) scale(0.9);
+    }
 }

@@ -7,6 +7,7 @@ import './index.css'
 import App from './App.jsx'
 import Catalog from './ui/Catalog.jsx'
 import { KEYS } from './interaction/keyboard.js'
+import PlacementProvider from './placement/PlacementProvider.jsx'
 
 const CAMERA = {
     fov: 45,
@@ -20,16 +21,19 @@ createRoot(document.getElementById('root')).render(
     <StrictMode>
         {/* keyboard state for the scene; the Canvas forwards the context to its children */}
         <KeyboardControls map={KEYS}>
-            <div className="layout">
-                {/* floats over the scene at the top left */}
-                <Catalog />
-                {/* the Canvas fills this element; it must have a size of its own */}
-                <main className="scene">
-                    <Canvas camera={CAMERA}>
-                        <App />
-                    </Canvas>
-                </main>
-            </div>
+            {/* dragging items from the catalog into the scene; shared by both */}
+            <PlacementProvider>
+                <div className="layout">
+                    {/* floats over the scene at the top left */}
+                    <Catalog />
+                    {/* the Canvas fills this element; it must have a size of its own */}
+                    <main className="scene">
+                        <Canvas camera={CAMERA}>
+                            <App />
+                        </Canvas>
+                    </main>
+                </div>
+            </PlacementProvider>
         </KeyboardControls>
     </StrictMode>,
 )

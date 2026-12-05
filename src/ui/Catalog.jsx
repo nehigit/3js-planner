@@ -1,22 +1,32 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CATALOG, groupByCategory } from '../furniture/catalog'
 import { TURNTABLE_FRAMES, thumbnailUrl, turntableUrl } from '../furniture/thumbnails'
+import { preloadModel } from '../furniture/modelUrl'
+import { usePlacementActions } from '../placement/placementContext'
 import { LANGUAGES } from '../i18n'
+import { formatMetres } from './formatMetres'
+import DragGhost from './DragGhost'
+import ItemDialog from './ItemDialog'
 import './Catalog.css'
 
 // the catalog is static, so group it once
 const FOLDERS = groupByCategory(CATALOG)
 
+// pixels a pressed tile has to move before it's dragged rather than clicked
+const DRAG_THRESHOLD = 5
+
 // Floating panel listing the furniture that can be added to the room,
 // styled after the Leva GUI: title bar, search, folders of square tiles.
-// Tiles are buttons so they're keyboard reachable once picking is wired up.
+// A tile is dragged into the room to add the item, and clicked (or Enter) to open a popup about it.
 export default function Catalog() {
     const { t } = useTranslation()
     const [collapsed, setCollapsed] = useState(false)
     // hidden slides the whole panel off-screen; it stays mounted so its state survives
     const [hidden, setHidden] = useState(false)
     const [query, setQuery] = useState('')
+    // the item shown in the popup
+    const [openItem, setOpenItem] = useState(null)
 
     // search matches the translated name, so it works in the language the user sees
     const needle = query.trim().toLowerCase()
@@ -63,6 +73,7 @@ export default function Catalog() {
                                 onChange={(event) => setQuery(event.target.value)}
                             />
                         </label>
+                        <p className="catalog-hint">{t('catalog.hint')}</p>
                         <div className="catalog-panel">
                             {folders.map(([category, items]) => (
                                 // while searching every matching folder is shown open
@@ -71,6 +82,7 @@ export default function Catalog() {
                                     title={t(`category.${category}`)}
                                     items={items}
                                     forceOpen={needle !== ''}
+                                    onOpen={setOpenItem}
                                 />
                             ))}
                             {folders.length === 0 && <p className="catalog-empty">{t('catalog.noMatches')}</p>}
@@ -88,6 +100,8 @@ export default function Catalog() {
             >
                 <Chevrons direction="right" />
             </button>
+            <DragGhost />
+            <ItemDialog item={openItem} onClose={() => setOpenItem(null)} />
         </>
     )
 }
@@ -114,7 +128,7 @@ function LanguageSwitch() {
     )
 }
 
-function Folder({ title, items, forceOpen }) {
+function Folder({ title, items, forceOpen, onOpen }) {
     const [open, setOpen] = useState(true)
     const shown = open || forceOpen
 
@@ -133,7 +147,7 @@ function Folder({ title, items, forceOpen }) {
                 <ul className="catalog-grid">
                     {items.map((item) => (
                         <li key={item.id}>
-                            <CatalogTile item={item} />
+                            <CatalogTile item={item} onOpen={onOpen} />
                         </li>
                     ))}
                 </ul>
@@ -142,27 +156,106 @@ function Folder({ title, items, forceOpen }) {
     )
 }
 
-function CatalogTile({ item }) {
+// A press that moves DRAG_THRESHOLD pixels starts dragging the item into the room (PlacementProvider);
+// one that doesn't is a click and opens the popup (`onOpen(item)`), as do Enter and Space.
+// The pointer is captured on press, so the drag keeps reporting here wherever it goes and R3F's
+// controls and hover effects in the scene stay quiet. The capture is released after the pointer-up
+// or cancel, which ends the drag; this works even when it comes right after the drag started, before
+// any effect could listen for it. The click a drag ends with is ignored.
+// On touch a mostly vertical move is left to the browser, which scrolls the catalog (touch-action: pan-y).
+function CatalogTile({ item, onOpen }) {
     const { t } = useTranslation()
-    // state rather than CSS :hover because the preview will react to it too
-    const [hovered, setHovered] = useState(false)
+    // only the actions: they never change, so a drag starting doesn't re-render every tile
+    const { startDrag, endDrag } = usePlacementActions()
+    // this tile's item is being dragged
+    const [dragging, setDragging] = useState(false)
+    // state rather than CSS :hover because the preview reacts to it too. Keyboard focus (focus-visible)
+    // counts as hovering, but focus from a mouse press doesn't: the tile would keep turning after the
+    // pointer left it, while it still has focus
+    const [pointerOver, setPointerOver] = useState(false)
+    const [keyboardFocus, setKeyboardFocus] = useState(false)
+    const hovered = pointerOver || keyboardFocus
+    // the popup was opened from here: the browser hands focus back to the tile when it closes,
+    // which isn't the user moving to the tile
+    const focusReturning = useRef(false)
+    // where the current press started, until it becomes a drag or ends
+    const press = useRef(null)
+    // the current press became a drag, so the click it ends with isn't one
+    const dragged = useRef(false)
     const [width, height, depth] = item.size
     const name = t(`furniture.${item.id}`)
+
+    const handlePointerDown = (event) => {
+        // the primary button (or a touch)
+        if (event.button !== 0) return
+        press.current = { x: event.clientX, y: event.clientY }
+        dragged.current = false
+        event.currentTarget.setPointerCapture(event.pointerId)
+        // so the model is usually loaded by the time the pointer reaches the scene
+        preloadModel(item.id)
+    }
+
+    const handlePointerMove = (event) => {
+        const start = press.current
+        if (!start) return
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+        press.current = null
+        if (event.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)) return
+        // false while another pointer is dragging
+        if (!startDrag(item, event)) return
+        dragged.current = true
+        setDragging(true)
+    }
+
+    const handleClick = () => {
+        if (dragged.current) {
+            dragged.current = false
+            return
+        }
+        // the popup covers the tile, so it's no longer hovered; no pointerleave says so
+        setPointerOver(false)
+        setKeyboardFocus(false)
+        focusReturning.current = true
+        onOpen(item)
+    }
+
+    const handleFocus = (event) => {
+        if (focusReturning.current) {
+            focusReturning.current = false
+            return
+        }
+        setKeyboardFocus(event.currentTarget.matches(':focus-visible'))
+    }
 
     return (
         <button
             type="button"
-            className="catalog-tile"
+            className={`catalog-tile${dragging ? ' is-dragging' : ''}`}
             aria-label={t('catalog.tileLabel', {
                 name,
                 width: formatMetres(width),
                 depth: formatMetres(depth),
                 height: formatMetres(height),
             })}
-            onPointerEnter={() => setHovered(true)}
-            onPointerLeave={() => setHovered(false)}
-            onFocus={() => setHovered(true)}
-            onBlur={() => setHovered(false)}
+            aria-description={t('catalog.hint')}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onLostPointerCapture={(event) => {
+                press.current = null
+                setDragging(false)
+                endDrag(event.pointerId)
+            }}
+            onClick={handleClick}
+            onPointerEnter={() => {
+                // in case focus never came back from the popup
+                focusReturning.current = false
+                setPointerOver(true)
+            }}
+            onPointerLeave={() => setPointerOver(false)}
+            onFocus={handleFocus}
+            onBlur={() => setKeyboardFocus(false)}
         >
             <ItemPreview item={item} hovered={hovered} />
             <span className={`catalog-caption${hovered ? ' is-visible' : ''}`} aria-hidden="true">
@@ -266,9 +359,4 @@ function SearchIcon() {
             <path d="M7.8 7.8L11 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
     )
-}
-
-// metres with up to two decimals
-function formatMetres(value) {
-    return value.toFixed(2).replace(/\.?0+$/, '')
 }

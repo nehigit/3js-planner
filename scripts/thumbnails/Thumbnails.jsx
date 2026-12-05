@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import * as THREE from 'three'
 import { CATALOG } from '../../src/furniture/catalog'
 import { THUMBNAIL_SIZE, TURNTABLE_FRAMES, thumbnailFile, turntableFile } from '../../src/furniture/thumbnails'
 import FurnitureModel from '../../src/furniture/FurnitureModel'
+import { FRAMING_FOV, fitCamera } from '../../src/furniture/framing'
 import Lights from '../../src/scene/Lights'
 
 /*
@@ -14,23 +14,14 @@ import Lights from '../../src/scene/Lights'
     which is handy for tuning the camera.
 */
 
-const FOV = 30
-// frame 0 looks at the item from the front right, a little from above
-const VIEW_DIRECTION = new THREE.Vector3(1, 0.9, 1.6).normalize()
-// space around the item's bounding sphere
-const MARGIN = 1.05
 const WEBP_QUALITY = 0.85
 
 const createCanvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
 
-// the camera fits the item's bounding sphere; `<Center>` puts the item on the Y axis, so the sphere
-// doesn't move as the item turns and every frame of the strip has the same scale
-function fitCamera(camera, object) {
-    const sphere = new THREE.Box3().setFromObject(object, true).getBoundingSphere(new THREE.Sphere())
-    const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(FOV / 2))) * MARGIN
-
-    camera.position.copy(sphere.center).addScaledVector(VIEW_DIRECTION, distance)
-    camera.lookAt(sphere.center)
+// frame 0 looks at the item from the framing's view direction; the sphere it fits doesn't move as
+// the item turns, so every frame of the strip has the same scale. Near/far hug the item
+function frameItem(camera, object) {
+    const { sphere, distance } = fitCamera(camera, object)
     camera.near = distance - sphere.radius * 1.5
     camera.far = distance + sphere.radius * 1.5
     camera.updateProjectionMatrix()
@@ -46,7 +37,7 @@ function Turntable({ id, onDone }) {
     useEffect(() => {
         const { gl, scene, camera } = get()
         const object = group.current
-        fitCamera(camera, object)
+        frameItem(camera, object)
 
         const strip = createCanvas(THUMBNAIL_SIZE * TURNTABLE_FRAMES, THUMBNAIL_SIZE)
         const stripContext = strip.getContext('2d')
@@ -81,7 +72,7 @@ export default function Thumbnails() {
         <div style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}>
             {/* rendered by hand in Turntable, so no render loop. dpr 1: one canvas pixel per image pixel.
                 preserveDrawingBuffer keeps each frame readable after gl.render */}
-            <Canvas dpr={1} frameloop="never" gl={{ preserveDrawingBuffer: true }} camera={{ fov: FOV }}>
+            <Canvas dpr={1} frameloop="never" gl={{ preserveDrawingBuffer: true }} camera={{ fov: FRAMING_FOV }}>
                 {/* the room's lighting, on a transparent background */}
                 <Suspense fallback={null}>
                     <Lights background={false} showHelper={false} />

@@ -17,7 +17,18 @@
             "width": "S",
             "depth": "G",
             "height": "W"
-        }
+        },
+        "hint": "Przeciągnij mebel do pokoju, by go dodać, kliknij, by zobaczyć szczegóły"
+    },
+    "itemDialog": {
+        "close": "Zamknij",
+        "hint": "Przeciągnij, by obrócić, przewiń, by przybliżyć",
+        "dimension": {
+            "width": "Szerokość",
+            "depth": "Głębokość",
+            "height": "Wysokość"
+        },
+        "metres": "{{value}} m"
     },
     "category": {
         "seating": "Siedziska",

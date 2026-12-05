@@ -17,7 +17,18 @@
             "width": "W",
             "depth": "D",
             "height": "H"
-        }
+        },
+        "hint": "Drag an item into the room to add it, click it for details"
+    },
+    "itemDialog": {
+        "close": "Close",
+        "hint": "Drag to rotate, scroll to zoom",
+        "dimension": {
+            "width": "Width",
+            "depth": "Depth",
+            "height": "Height"
+        },
+        "metres": "{{value}} m"
     },
     "category": {
         "seating": "Seating",

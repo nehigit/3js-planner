@@ -1,0 +1,182 @@
+/* Popup about a catalog item, in the catalog's Leva style (its theme tokens are set in Catalog.css) */
+
+.item-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--elevation2);
+    box-shadow: 0 0 24px 0 #000000aa;
+    color: var(--highlight3);
+    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, 'Roboto Mono', monospace;
+    user-select: none;
+    /* the content fills the dialog, so a press on the dialog itself is a press on the backdrop */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Closed, it's hidden but stays laid out (instead of the browser's display: none), so its 3D viewer
+   keeps a size: R3F only sets up a canvas that has one, and the viewer is kept ready (see ModelViewer) */
+.item-dialog:not([open]) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    margin: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.item-dialog[open] {
+    animation: item-dialog-in 180ms ease;
+}
+
+/* the backdrop doesn't inherit the tokens everywhere, hence the literal colour */
+.item-dialog::backdrop {
+    background: #181c2066;
+    backdrop-filter: blur(2px);
+    animation: item-dialog-fade 180ms ease;
+}
+
+@keyframes item-dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+    }
+}
+
+@keyframes item-dialog-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .item-dialog[open],
+    .item-dialog::backdrop {
+        animation: none;
+    }
+}
+
+/* ---- title bar ---- */
+
+.item-dialog-titlebar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: var(--titlebar-height);
+    padding: 0 var(--titlebar-height);
+    background: var(--elevation1);
+}
+
+.item-dialog-title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--highlight2);
+    font: inherit;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.item-dialog-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--titlebar-height);
+    height: var(--titlebar-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--highlight2);
+    cursor: pointer;
+}
+
+.item-dialog-close:hover,
+.item-dialog-close:focus-visible {
+    color: var(--highlight3);
+    outline: none;
+}
+
+/* ---- 3D viewer ---- */
+
+/* about square (the model is fitted to its height, like the square thumbnail), shorter on low screens */
+.item-dialog-viewer {
+    position: relative;
+    flex: 0 1 auto;
+    width: 100%;
+    height: min(520px, calc(100vw - 32px), calc(100vh - 140px));
+    min-height: 160px;
+    background: var(--elevation3);
+    cursor: grab;
+    touch-action: none;
+}
+
+.item-dialog-viewer:active {
+    cursor: grabbing;
+}
+
+/* the item's thumbnail while its model loads; it's low resolution, so it only fades in when that
+   takes a while (a model's first download) rather than flashing on every open */
+.item-dialog-placeholder {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    animation: item-dialog-placeholder-in 150ms ease 400ms forwards;
+}
+
+@keyframes item-dialog-placeholder-in {
+    to {
+        opacity: 1;
+    }
+}
+
+/* ---- info ---- */
+
+.item-dialog-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-sm) var(--space-md);
+    flex: none;
+    padding: var(--space-md);
+}
+
+.item-dialog-category {
+    color: var(--highlight2);
+}
+
+.item-dialog-size {
+    display: flex;
+    gap: var(--space-md);
+    margin: 0 0 0 auto;
+}
+
+.item-dialog-dimension {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.item-dialog-dimension dt {
+    color: var(--highlight1);
+}
+
+.item-dialog-dimension dd {
+    margin: 0;
+}
+
+.item-dialog-hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--highlight1);
+    font-size: 10px;
+}
