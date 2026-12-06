@@ -53,9 +53,13 @@ export function snapToBounds(center, halfSize, bounds, axes, margin = 0) {
     return snapped
 }
 
-// the object crosses an edge or its margin (partly inside, partly outside): the position a drop would correct
-export function isStraddling(center, halfSize, bounds, axes, margin = 0) {
-    return !snapToBounds(center, halfSize, bounds, axes, margin).equals(center)
+// the whole object is within the bounds (touching an edge counts as inside)
+export function isInside(center, halfSize, bounds, axes) {
+    return axes.every((i) => {
+        const ax = AXES[i]
+        return center[ax] - halfSize[ax] >= bounds.min[i] - EPSILON
+            && center[ax] + halfSize[ax] <= bounds.max[i] + EPSILON
+    })
 }
 
 // returns a copy of "center", moved so the object is fully inside the bounds

@@ -59,6 +59,15 @@ export default function Selectable({ selected = false, onSelect, onRotate, press
     }
     useEffect(() => () => release.current?.(), [])
 
+    // while the ring is hovered or dragged, the controls draw an endless line along the rotation axis,
+    // through where the last rotation started (the world origin before the first). There's no option
+    // to turn it off, so it's removed from the gizmo.
+    // TODO: check if possible to turn off other way
+    useEffect(() => {
+        if (!selected) return
+        controls.current.gizmo.helper.rotate.clear()
+    }, [selected])
+
     const handleClick = (event) => {
         // a click after a drag also fires; `delta` tells them apart
         if (event.delta > CLICK_SLOP) return

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import * as THREE from 'three'
-import { isOutside, isStraddling, keepInside, snapToBounds } from './bounds'
+import { isInside, isOutside, keepInside, snapToBounds } from './bounds'
 import setGroupOpacity from './setGroupOpacity'
 
 const positionOf = (object) => new THREE.Vector3().setFromMatrixPosition(object.matrix)
@@ -23,13 +23,14 @@ export default function useSoftBounds(objectRef, { bounds, margin = 0, axes, fad
     const dragHalfSize = useRef(null)
     const currentHalfSize = () => dragHalfSize.current ?? halfSizeOf(objectRef.current)
 
-    // the object fades while it straddles an edge, i.e. while a drop would move it
+    // the object fades unless it's fully inside: while it straddles an edge (a drop would move it)
+    // and while it's outside
     const updateFade = () => {
         const object = objectRef.current
         const position = positionOf(object)
         wasOutside.current = !!bounds && isOutside(position, bounds, axes)
 
-        const invalid = !!bounds && isStraddling(position, currentHalfSize(), bounds, axes, margin)
+        const invalid = !!bounds && !isInside(position, currentHalfSize(), bounds, axes)
         if (invalid === faded.current) return
         faded.current = invalid
         setGroupOpacity(object, invalid ? fadedOpacity : 1)

@@ -47,24 +47,38 @@ export default function Draggable({
         onDrag?.(new THREE.Vector3().setFromMatrixPosition(localMatrix))
     }
 
+    // DragControls doesn't stop the press, so overlapping items behind would start dragging too (and,
+    // since its drag offset is shared between instances, jump onto this one). It's stopped once it
+    // bubbles past DragControls, which has captured the pointer by then: R3F only lets an object
+    // capturing the pointer stop it, hence the capture here as well. It's released right away: kept
+    // until the click, it would keep Selectable from stopping the click, which would then reach the
+    // room behind and deselect the item.
+    const claimPress = (event) => {
+        event.target.setPointerCapture(event.pointerId)
+        event.stopPropagation()
+        event.target.releasePointerCapture(event.pointerId)
+    }
+
     return (
-        <DragControls
-            ref={ref}
-            matrix={initialMatrix}
-            axisLock={axisLock}
-            dragLimits={hardBounds && toDragLimits(hardBounds, axes)}
-            dragConfig={{ enabled }}
-            onHover={setHovered}
-            onDrag={handleDrag}
-            onDragEnd={settle}
-        >
-            {/* measured on pointer down rather than in onDragStart, which DragControls only fires once the
-                pointer has moved; by then press feedback (Selectable) may have shrunk the object */}
-            <group onPointerDown={beginDrag}>
-                <BoundsContext value={boundsCheck}>
-                    {children}
-                </BoundsContext>
-            </group>
-        </DragControls>
+        <group onPointerDown={claimPress}>
+            <DragControls
+                ref={ref}
+                matrix={initialMatrix}
+                axisLock={axisLock}
+                dragLimits={hardBounds && toDragLimits(hardBounds, axes)}
+                dragConfig={{ enabled }}
+                onHover={setHovered}
+                onDrag={handleDrag}
+                onDragEnd={settle}
+            >
+                {/* measured on pointer down rather than in onDragStart, which DragControls only fires once the
+                    pointer has moved; by then press feedback (Selectable) may have shrunk the object */}
+                <group onPointerDown={beginDrag}>
+                    <BoundsContext value={boundsCheck}>
+                        {children}
+                    </BoundsContext>
+                </group>
+            </DragControls>
+        </group>
     )
 }
