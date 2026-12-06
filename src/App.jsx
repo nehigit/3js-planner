@@ -61,7 +61,7 @@ export default function App() {
                 measures it; a Suspense each, so a loading item doesn't hide the others */}
             {items.map(({ uid, id, position }) => (
                 <Suspense key={uid} fallback={null}>
-                    <Draggable bounds={room} boundsMargin={WALL_THICKNESS} defaultPosition={position}>
+                    <Draggable bounds={room} defaultPosition={position}>
                         <Selectable
                             selected={selectedId === uid}
                             onSelect={(selected) => setSelectedId(selected ? uid : null)}

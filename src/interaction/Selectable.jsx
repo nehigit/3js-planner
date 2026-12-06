@@ -29,7 +29,7 @@ export default function Selectable({ selected = false, onSelect, onRotate, press
     const scene = useThree((state) => state.scene)
     // read on demand (not subscribed): only matters while the ring is being dragged
     const [, getKeys] = useKeyboardControls()
-    // rotating changes the footprint: the Draggable above re-checks its bounds (fade, snap on release)
+    // rotating changes the footprint: the Draggable above re-checks its bounds (fade, back inside on release)
     const boundsCheck = useBoundsCheck()
     const group = useRef(null)
     const controls = useRef(null)

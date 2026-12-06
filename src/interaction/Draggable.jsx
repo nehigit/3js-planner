@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { DragControls } from '@react-three/drei'
 import * as THREE from 'three'
 import useHoverCursor from './useHoverCursor'
-import useSoftBounds from './useSoftBounds'
+import useKeepInside from './useKeepInside'
 import { BoundsContext } from './boundsContext'
 
 const PLANES = {
@@ -11,17 +11,12 @@ const PLANES = {
     yz: { axisLock: 'x', axes: [1, 2] },
 }
 
-const toDragLimits = (bounds, axes) =>
-    [0, 1, 2].map((i) => axes.includes(i) ? [bounds.min[i], bounds.max[i]] : undefined)
-
 
 export default function Draggable({
     plane = 'xz',
     defaultPosition = [0, 0, 0],
-    bounds, // soft limit, the object fades while outside and snaps fully in or out on drop
-    boundsMargin = 0, // thickness of the bounds' edges (walls): an object snapped outside clears it too
-    hardBounds, // hard clamp of the object's center
-    outOfBoundsOpacity = 0.4,
+    bounds, // the object is kept fully inside; dragged past an edge, it slides along it
+    outOfBoundsOpacity = 0.4, // while a nested change (rotation) pushes it over an edge
     enabled = true,
     onDrag,
     children,
@@ -32,19 +27,19 @@ export default function Draggable({
     const [, setHovered] = useHoverCursor(enabled)
     const { axisLock, axes } = PLANES[plane]
 
-    const { beginDrag, updateFade, settle } = useSoftBounds(ref, {
+    const { beginDrag, drag, updateFade, settle } = useKeepInside(ref, {
         bounds,
-        margin: boundsMargin,
         axes,
         fadedOpacity: outOfBoundsOpacity,
-        onSnap: onDrag,
+        onMove: onDrag,
     })
     // for nested components that change the object's footprint (rotation)
     const boundsCheck = { updateFade, settle }
 
+    // DragControls is controlled (autoTransform off): it reports where the pointer would put the object
+    // and useKeepInside moves it to the closest position inside the bounds
     const handleDrag = (localMatrix) => {
-        updateFade()
-        onDrag?.(new THREE.Vector3().setFromMatrixPosition(localMatrix))
+        drag(new THREE.Vector3().setFromMatrixPosition(localMatrix))
     }
 
     // DragControls doesn't stop the press, so overlapping items behind would start dragging too (and,
@@ -64,8 +59,8 @@ export default function Draggable({
             <DragControls
                 ref={ref}
                 matrix={initialMatrix}
+                autoTransform={false}
                 axisLock={axisLock}
-                dragLimits={hardBounds && toDragLimits(hardBounds, axes)}
                 dragConfig={{ enabled }}
                 onHover={setHovered}
                 onDrag={handleDrag}
